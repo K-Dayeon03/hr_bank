@@ -49,7 +49,7 @@ erDiagram
     CHANGE_LOGS {
         BIGINT id PK "NOT NULL"
         VARCHAR type "NOT NULL"
-        VARCHAR employeeNumber "NOT NULL, employees.employeeNumber value"
+        VARCHAR employeeNumber "NOT NULL, Employee.employeeNumber value"
         TEXT details "NOT NULL"
         VARCHAR memo "NULL"
         VARCHAR ipAddress "NULL"
@@ -73,7 +73,7 @@ erDiagram
 | 테이블 | 설명 |
 | --- | --- |
 | `departments` | 부서 정보 |
-| `employees` | 직원 정보 |
+| `Employee` | 직원 정보 |
 | `files` | 프로필 이미지, 백업 파일 등 업로드 파일 메타데이터 |
 | `change_logs` | 직원 정보 변경 이력 |
 | `backups` | 백업 실행 이력 |
@@ -100,7 +100,7 @@ erDiagram
 | 테이블 | NULL 허용 컬럼 | 이유 |
 | --- | --- | --- |
 | `departments` | `description`, `establishedDate` | 부가 정보이므로 선택 입력 가능 |
-| `employees` | `profileImageId` | 프로필 이미지는 선택 등록 가능 |
+| `Employee` | `profileImageId` | 프로필 이미지는 선택 등록 가능 |
 | `change_logs` | `memo`, `ipAddress` | 변경 사유와 요청 IP는 상황에 따라 없을 수 있음 |
 | `backups` | `endedAt`, `fileId`, `message` | 진행 중이거나 SKIPPED/FAILED 상태에서는 파일이 없을 수 있음 |
 

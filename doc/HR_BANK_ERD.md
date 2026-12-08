@@ -3,7 +3,7 @@
 IntelliJ Markdown Preview에서 Mermaid 플러그인을 통해 확인할 수 있는 HR Bank ERD입니다.
 
 1) 스웨거 API와 요구사항 명세서 보고 초기 작성 내용
-![HR Bank ERD](/Users/apple/Desktop/codeit-13th-develop/hr_bank/HR Bank_ERD.png)
+![HR Bank ERD](<./HR Bank_ERD.png>)
 
 2) 상세 ERD develop 필요 -> codex 이용 후 아래와 같이 개선
 

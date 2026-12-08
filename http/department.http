@@ -1,0 +1,78 @@
+# ============================================
+# 부서(Department) API 테스트
+# - 서버를 켠 뒤, 위에서부터 순서대로 ▶ 버튼을 눌러 실행하세요.
+# - H2 메모리 DB라서 서버를 재시작하면 데이터가 사라지고 id는 1부터 다시 시작해요.
+# ============================================
+
+### 1. 부서 등록 → 201 Created (응답에 id가 생김)
+POST http://localhost:8080/api/departments
+Content-Type: application/json
+
+{
+  "name": "개발팀",
+  "description": "백엔드 개발 담당",
+  "establishedDate": "2020-01-01"
+}
+
+### 2. 상세 조회 → 200 OK
+GET http://localhost:8080/api/departments/1
+
+### 3. 수정 → 200 OK (이름이 "플랫폼팀"으로 바뀌었는지 확인)
+PATCH http://localhost:8080/api/departments/1
+Content-Type: application/json
+
+{
+  "name": "플랫폼팀",
+  "description": "백엔드 플랫폼 담당",
+  "establishedDate": "2020-01-01"
+}
+
+### 4. 삭제 → 204 No Content
+DELETE http://localhost:8080/api/departments/1
+
+### 5. 삭제 후 다시 조회 → 없는 부서라서 에러가 나야 정상
+GET http://localhost:8080/api/departments/1
+
+
+# ============================================
+# 일부러 실패시켜 보기
+# ============================================
+
+### 6-1. 중복 테스트 준비: "인사팀" 등록 → 201
+POST http://localhost:8080/api/departments
+Content-Type: application/json
+
+{
+  "name": "인사팀",
+  "description": "채용 담당",
+  "establishedDate": "2021-03-01"
+}
+
+### 6-2. 같은 이름으로 한 번 더 등록 → 중복 예외가 나야 정상
+POST http://localhost:8080/api/departments
+Content-Type: application/json
+
+{
+  "name": "인사팀",
+  "description": "중복 테스트",
+  "establishedDate": "2021-03-01"
+}
+
+### 7. 이름을 빈칸으로 등록 → @Valid(@NotBlank)가 막아서 400 Bad Request
+POST http://localhost:8080/api/departments
+Content-Type: application/json
+
+{
+  "name": "",
+  "description": "이름 없음",
+  "establishedDate": "2022-01-01"
+}
+
+### 8. 설립일 빼고 등록 → @NotNull이 막아서 400 Bad Request
+POST http://localhost:8080/api/departments
+Content-Type: application/json
+
+{
+  "name": "기획팀",
+  "description": "설립일 없음"
+}

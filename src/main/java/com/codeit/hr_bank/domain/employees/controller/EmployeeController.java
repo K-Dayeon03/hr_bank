@@ -1,0 +1,44 @@
+package com.codeit.hr_bank.domain.employees.controller;
+
+import com.codeit.hr_bank.domain.employees.dto.request.EmployeeCreateRequest;
+import com.codeit.hr_bank.domain.employees.dto.request.EmployeeUpdateRequest;
+import com.codeit.hr_bank.domain.employees.dto.response.EmployeeDto;
+import com.codeit.hr_bank.domain.employees.service.EmployeeService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/employees")
+public class EmployeeController {
+
+    private final EmployeeService employeeService;
+
+    @PostMapping
+    public ResponseEntity<EmployeeDto> create(@Valid @RequestBody EmployeeCreateRequest request){
+        EmployeeDto created = employeeService.create(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<EmployeeDto> update(@PathVariable Long id, @Valid @RequestBody EmployeeUpdateRequest request){
+        EmployeeDto updated = employeeService.update(id, request);
+        return ResponseEntity.ok(updated);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id){
+        employeeService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<EmployeeDto> findById(@PathVariable Long id){
+        EmployeeDto emp = employeeService.findById(id);
+        return ResponseEntity.ok(emp);
+    }
+}

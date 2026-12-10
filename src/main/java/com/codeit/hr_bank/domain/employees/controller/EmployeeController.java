@@ -7,8 +7,10 @@ import com.codeit.hr_bank.domain.employees.service.EmployeeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RequiredArgsConstructor
 @RestController
@@ -17,9 +19,10 @@ public class EmployeeController {
 
     private final EmployeeService employeeService;
 
-    @PostMapping
-    public ResponseEntity<EmployeeDto> create(@Valid @RequestBody EmployeeCreateRequest request){
-        EmployeeDto created = employeeService.create(request);
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<EmployeeDto> create(@Valid @RequestPart("employee") EmployeeCreateRequest request,
+                                              @RequestPart(value = "profile", required = false) MultipartFile profile){
+        EmployeeDto created = employeeService.create(request, profile);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

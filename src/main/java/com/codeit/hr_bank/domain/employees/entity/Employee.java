@@ -1,6 +1,7 @@
 package com.codeit.hr_bank.domain.employees.entity;
 
 import com.codeit.hr_bank.domain.departments.entity.Department;
+import com.codeit.hr_bank.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -12,7 +13,7 @@ import java.time.LocalDate;
 @Table(name = "employees")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
-public class Employee {
+public class Employee extends BaseEntity {
     //아이디
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

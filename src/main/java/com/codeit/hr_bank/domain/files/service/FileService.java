@@ -88,4 +88,24 @@ public class FileService {
         }
         return new FileSystemResource(path);
     }
+
+    /*
+     * 파일 삭제
+     * - 디스크의 실제 파일과 DB의 메타 정보를 둘 다 지운다
+     */
+    @Transactional
+    public void delete(Long id) {
+        // 1. 메타 정보 찾기 (없으면 예외) - 이미 만든 메서드 재사용!
+        FileMetadata metadata = getMetadata(id);
+
+        try {
+            // 2. 디스크에서 실제 파일 삭제 (이미 없으면 그냥 넘어감)
+            Files.deleteIfExists(Paths.get(metadata.getPath()));
+        } catch (IOException e) {
+            throw new RuntimeException("파일 삭제에 실패했습니다.", e);
+        }
+
+        // 3. DB에서 메타 정보 삭제
+        fileMetadataRepository.delete(metadata);
+    }
 }

@@ -1,0 +1,162 @@
+# ============================================
+# 직원(Employee) API 테스트
+# - 서버를 켠 뒤, 위에서부터 순서대로 ▶ 버튼을 눌러 실행하세요.
+# - 직원은 부서가 꼭 있어야 해서, 0번에서 부서부터 만들어요.
+# - H2 메모리 DB라서 서버를 재시작하면 데이터가 사라지고 id는 1부터 다시 시작해요.
+#   (department.http를 먼저 실행했다면 부서 id가 1이 아닐 수 있어요. 서버를 재시작하고 시작하세요.)
+# ============================================
+
+### 0-1. 준비: 부서 "개발팀" 등록 → 201 (부서 id = 1)
+POST http://localhost:8080/api/departments
+Content-Type: application/json
+
+{
+  "name": "개발팀",
+  "description": "백엔드 개발 담당",
+  "establishedDate": "2020-01-01"
+}
+
+### 0-2. 준비: 부서 "인사팀" 등록 → 201 (부서 id = 2, 수정 테스트에서 부서 이동용)
+POST http://localhost:8080/api/departments
+Content-Type: application/json
+
+{
+  "name": "인사팀",
+  "description": "채용 담당",
+  "establishedDate": "2021-03-01"
+}
+
+### 1. 직원 등록 → 201 Created
+# 확인할 것: employeeNumber가 "EMP-2024-..." 처럼 자동 생성됐는지, status가 "ACTIVE"인지
+POST http://localhost:8080/api/employees
+Content-Type: application/json
+
+{
+  "name": "김다연",
+  "email": "dayeon@hrbank.com",
+  "departmentId": 1,
+  "position": "사원",
+  "hireDate": "2024-03-02"
+}
+
+### 2. 상세 조회 → 200 OK
+# 확인할 것: departmentName이 "개발팀"으로 나오는지
+GET http://localhost:8080/api/employees/1
+
+### 3. 수정 → 200 OK
+# 확인할 것: 부서가 "인사팀"으로, 직함이 "대리"로, status가 "ON_LEAVE"로 바뀌었는지
+#           employeeNumber는 그대로인지 (사번은 수정 불가)
+PATCH http://localhost:8080/api/employees/1
+Content-Type: application/json
+
+{
+  "name": "김다연",
+  "email": "dayeon@hrbank.com",
+  "departmentId": 2,
+  "position": "대리",
+  "hireDate": "2024-03-02",
+  "status": "ON_LEAVE",
+  "memo": "부서 이동 및 휴직"
+}
+
+### 4. 직원이 있는 부서 삭제 → 막혀야 정상 (부서 서비스의 소속 직원 확인)
+DELETE http://localhost:8080/api/departments/2
+
+### 5. 직원 삭제 → 204 No Content
+DELETE http://localhost:8080/api/employees/1
+
+### 6. 삭제 후 다시 조회 → 없는 직원이라서 에러가 나야 정상
+GET http://localhost:8080/api/employees/1
+
+### 7. 직원이 없어진 부서 삭제 → 이제는 204 No Content
+DELETE http://localhost:8080/api/departments/2
+
+
+# ============================================
+# 일부러 실패시켜 보기
+# ============================================
+
+### 8-1. 중복 테스트 준비: "이코딩" 등록 → 201
+POST http://localhost:8080/api/employees
+Content-Type: application/json
+
+{
+  "name": "이코딩",
+  "email": "coding@hrbank.com",
+  "departmentId": 1,
+  "position": "사원",
+  "hireDate": "2025-01-02"
+}
+
+### 8-2. 같은 이메일로 한 번 더 등록 → "이미 존재하는 이메일입니다." 에러가 나야 정상
+POST http://localhost:8080/api/employees
+Content-Type: application/json
+
+{
+  "name": "박중복",
+  "email": "coding@hrbank.com",
+  "departmentId": 1,
+  "position": "사원",
+  "hireDate": "2025-01-02"
+}
+
+### 9. 없는 부서 id로 등록 → "존재하지 않는 부서입니다." 에러가 나야 정상
+POST http://localhost:8080/api/employees
+Content-Type: application/json
+
+{
+  "name": "최없음",
+  "email": "nodept@hrbank.com",
+  "departmentId": 999,
+  "position": "사원",
+  "hireDate": "2025-01-02"
+}
+
+### 10. 이메일 형식이 틀림 → @Email이 막아서 400 Bad Request
+POST http://localhost:8080/api/employees
+Content-Type: application/json
+
+{
+  "name": "정형식",
+  "email": "이메일아님",
+  "departmentId": 1,
+  "position": "사원",
+  "hireDate": "2025-01-02"
+}
+
+### 11. 부서 id 빼고 등록 → @NotNull이 막아서 400 Bad Request
+POST http://localhost:8080/api/employees
+Content-Type: application/json
+
+{
+  "name": "한부서",
+  "email": "missing@hrbank.com",
+  "position": "사원",
+  "hireDate": "2025-01-02"
+}
+
+### 12. 수정할 때 status 빼먹기 → @NotNull이 막아서 400 Bad Request
+# (8-1에서 만든 직원 id를 넣으세요. 순서대로 실행했다면 2번이에요.)
+PATCH http://localhost:8080/api/employees/2
+Content-Type: application/json
+
+{
+  "name": "이코딩",
+  "email": "coding@hrbank.com",
+  "departmentId": 1,
+  "position": "사원",
+  "hireDate": "2025-01-02"
+}
+
+### 13. 없는 status 값 → enum에 "WORKING"이 없어서 400 Bad Request
+PATCH http://localhost:8080/api/employees/2
+Content-Type: application/json
+
+{
+  "name": "이코딩",
+  "email": "coding@hrbank.com",
+  "departmentId": 1,
+  "position": "사원",
+  "hireDate": "2025-01-02",
+  "status": "WORKING"
+}

@@ -7,9 +7,12 @@ import com.codeit.hr_bank.domain.employees.dto.request.EmployeeUpdateRequest;
 import com.codeit.hr_bank.domain.employees.dto.response.EmployeeDto;
 import com.codeit.hr_bank.domain.employees.entity.Employee;
 import com.codeit.hr_bank.domain.employees.repository.EmployeeRepository;
+import com.codeit.hr_bank.domain.files.entity.FileMetadata;
+import com.codeit.hr_bank.domain.files.service.FileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 
@@ -19,9 +22,10 @@ public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
+    private final FileService fileService;  // ← 파일 저장은 FileService에게 맡김 (디스크 + DB 둘 다)
 
     @Transactional
-    public EmployeeDto create(EmployeeCreateRequest request) {
+    public EmployeeDto create(EmployeeCreateRequest request, MultipartFile profile) {
         if (employeeRepository.existsByEmail(request.email())) {
             throw new IllegalArgumentException("이미 존재하는 이메일입니다.");
         }
@@ -30,9 +34,15 @@ public class EmployeeService {
         Department department = getDepartmentOrThrow(request.departmentId());
         //사원번호 만들기 (자동 부여)
         String employeeNumber = generateEmployeeNumber(request.hireDate());
+        //4. 프로필 사진은 선택 사항: 있으면 저장하고 id를 받고, 없으면 null
+        Long profileImageId = null;
 
-        //직원 객체 만들기(프로필 이미지는 아직 없어서 null)
-        Employee employee = new Employee(request.name(), request.email(), employeeNumber, department,request.position(),request.hireDate(), null);
+        if (profile != null && !profile.isEmpty()) {
+            FileMetadata savedFile = fileService.save(profile);
+            profileImageId = savedFile.getId();
+        }
+        //직원 객체 만들기
+        Employee employee = new Employee(request.name(), request.email(), employeeNumber, department,request.position(),request.hireDate(), profileImageId);
 
         //저장
         Employee saved = employeeRepository.save(employee);
@@ -56,11 +66,24 @@ public class EmployeeService {
         return EmployeeDto.from(emp);
     }
 
+    /*
+     * 직원 삭제
+     * - 프로필 사진이 있으면 사진(디스크 파일 + 메타 정보)도 함께 삭제
+     */
     @Transactional
-    public void delete(Long id){
+    public void delete(Long id) {
         Employee emp = getEmployeeOrThrow(id);
+
+        // 지우기 전에 사진 번호표를 먼저 챙겨둠 (직원을 지우면 못 꺼내니까)
+        Long profileImageId = emp.getProfileImageId();
+
+        // 1. 직원 삭제 (사진을 가리키는 쪽부터 지운다)
         employeeRepository.delete(emp);
-    // TODO: 파일 기능 생기면 프로필 이미지도 함께 삭제
+
+        // 2. 사진이 있었다면 사진도 삭제 (파일 일은 FileService에게 맡김)
+        if (profileImageId != null) {
+            fileService.delete(profileImageId);
+        }
     }
 
     //조회

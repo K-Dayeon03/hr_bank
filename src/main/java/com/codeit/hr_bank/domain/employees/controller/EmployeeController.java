@@ -26,10 +26,13 @@ public class EmployeeController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
-
-    @PatchMapping("/{id}")
-    public ResponseEntity<EmployeeDto> update(@PathVariable Long id, @Valid @RequestBody EmployeeUpdateRequest request){
-        EmployeeDto updated = employeeService.update(id, request);
+    @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<EmployeeDto> update(
+            @PathVariable Long id,
+            @Valid @RequestPart("employee") EmployeeUpdateRequest request,           // JSON 칸
+            @RequestPart(value = "profile", required = false) MultipartFile profile  // 사진 칸 (선택)
+    ) {
+        EmployeeDto updated = employeeService.update(id, request, profile);
         return ResponseEntity.ok(updated);
     }
 

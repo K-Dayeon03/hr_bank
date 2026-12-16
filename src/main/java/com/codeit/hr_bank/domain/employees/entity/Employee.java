@@ -95,4 +95,9 @@ public class Employee extends BaseEntity {
             this.status = status;
         }
     }
+
+    //프로필 사진 번호표 교체(사진을 바꿀 때만 사용)
+    public void changeProfileImage(Long profileImageId){
+        this.profileImageId = profileImageId;
+    }
 }

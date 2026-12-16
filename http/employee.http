@@ -58,10 +58,13 @@ GET http://localhost:8080/api/files/1/download
 # 확인할 것: departmentName이 "개발팀", profileImageId가 1인지
 GET http://localhost:8080/api/employees/1
 
-### 4. 수정 (JSON 그대로) → 200 OK
-# 확인할 것: 부서 "인사팀", 직함 "대리", status "ON_LEAVE", 사번은 그대로
-# (수정할 때 사진 바꾸기는 아직 구현 전이라 JSON만 보내요)
+### 4. 수정 (사진 없이) → 200 OK
+# 확인할 것: 부서 "인사팀", 직함 "대리", status "ON_LEAVE", 사번은 그대로, profileImageId는 1 그대로
 PATCH http://localhost:8080/api/employees/1
+Content-Type: multipart/form-data; boundary=HrBankBoundary
+
+--HrBankBoundary
+Content-Disposition: form-data; name="employee"
 Content-Type: application/json
 
 {
@@ -73,6 +76,38 @@ Content-Type: application/json
   "status": "ON_LEAVE",
   "memo": "부서 이동 및 휴직"
 }
+--HrBankBoundary--
+
+### 4-2. 수정 (사진 바꾸기) → 200 OK
+# 확인할 것: profileImageId가 1 → 2로 바뀌었는지, uploads/ 폴더에서 옛날 사진이 지워지고 새 사진만 남았는지
+PATCH http://localhost:8080/api/employees/1
+Content-Type: multipart/form-data; boundary=HrBankBoundary
+
+--HrBankBoundary
+Content-Disposition: form-data; name="employee"
+Content-Type: application/json
+
+{
+  "name": "김다연",
+  "email": "dayeon@hrbank.com",
+  "departmentId": 2,
+  "position": "대리",
+  "hireDate": "2024-03-02",
+  "status": "ON_LEAVE",
+  "memo": "부서 이동 및 휴직"
+}
+--HrBankBoundary
+Content-Disposition: form-data; name="profile"; filename="sample-profile.png"
+Content-Type: image/png
+
+< ./sample-profile.png
+--HrBankBoundary--
+
+### 4-3. 옛날 사진(1번) 다운로드 → "존재하지 않는 파일입니다." 에러가 나야 정상
+GET http://localhost:8080/api/files/1/download
+
+### 4-4. 새 사진(2번) 다운로드 → 200 OK
+GET http://localhost:8080/api/files/2/download
 
 ### 5. 직원이 있는 부서 삭제 → 막혀야 정상
 DELETE http://localhost:8080/api/departments/2
@@ -84,8 +119,8 @@ DELETE http://localhost:8080/api/employees/1
 ### 7. 삭제된 직원 조회 → "존재하지 않는 직원입니다." 에러가 나야 정상
 GET http://localhost:8080/api/employees/1
 
-### 8. 삭제된 직원의 사진 다운로드 → "존재하지 않는 파일입니다." 에러가 나야 정상
-GET http://localhost:8080/api/files/1/download
+### 8. 삭제된 직원의 사진(2번) 다운로드 → "존재하지 않는 파일입니다." 에러가 나야 정상
+GET http://localhost:8080/api/files/2/download
 
 ### 9. 직원이 없어진 부서 삭제 → 이제는 204 No Content
 DELETE http://localhost:8080/api/departments/2
@@ -179,6 +214,10 @@ Content-Type: application/json
 ### 14. 수정할 때 status 빼먹기 → @NotNull이 막아서 400 Bad Request
 # (10-1에서 만든 직원 id. 순서대로 실행했다면 2번이에요.)
 PATCH http://localhost:8080/api/employees/2
+Content-Type: multipart/form-data; boundary=HrBankBoundary
+
+--HrBankBoundary
+Content-Disposition: form-data; name="employee"
 Content-Type: application/json
 
 {
@@ -188,9 +227,14 @@ Content-Type: application/json
   "position": "사원",
   "hireDate": "2025-01-02"
 }
+--HrBankBoundary--
 
 ### 15. 없는 status 값 → enum에 "WORKING"이 없어서 400 Bad Request
 PATCH http://localhost:8080/api/employees/2
+Content-Type: multipart/form-data; boundary=HrBankBoundary
+
+--HrBankBoundary
+Content-Disposition: form-data; name="employee"
 Content-Type: application/json
 
 {
@@ -201,3 +245,4 @@ Content-Type: application/json
   "hireDate": "2025-01-02",
   "status": "WORKING"
 }
+--HrBankBoundary--

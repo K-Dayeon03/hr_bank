@@ -3,6 +3,8 @@ package com.codeit.hr_bank.domain.employees.repository;
 import com.codeit.hr_bank.domain.employees.entity.Employee;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
+
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     //이메일은 다른 직원과 중복되면 안된다.
     //직원 등록할 때 쓰임
@@ -17,4 +19,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     // 부서에 소속된 직원 수: 부서 응답(employeeCount)에 쓰임
     Long countByDepartment_Id(Long departmentId);
 
+    // 사번으로 직원 찾기: 이력 상세 조회(employeeName, profileImageId)에 쓰임
+    Optional<Employee> findByEmployeeNumber(String employeeNumber);
 }

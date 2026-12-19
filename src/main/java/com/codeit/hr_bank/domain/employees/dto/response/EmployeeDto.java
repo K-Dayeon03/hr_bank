@@ -1,6 +1,7 @@
 package com.codeit.hr_bank.domain.employees.dto.response;
 
 import com.codeit.hr_bank.domain.employees.entity.Employee;
+import com.codeit.hr_bank.domain.employees.entity.EmployeeStatus;
 
 import java.time.LocalDate;
 
@@ -23,7 +24,7 @@ public record EmployeeDto(
 
         LocalDate hireDate,
 
-        String status,
+        EmployeeStatus status,
 
         Long profileImageId
 
@@ -39,7 +40,7 @@ public record EmployeeDto(
                 employee.getDepartment().getName(),
                 employee.getPosition(),
                 employee.getHireDate(),
-                employee.getStatus().name(), //"ACTIVE"프론트와 약속한 값
+                employee.getStatus(), //"ACTIVE"프론트와 약속한 값
                 employee.getProfileImageId());
     }
 }

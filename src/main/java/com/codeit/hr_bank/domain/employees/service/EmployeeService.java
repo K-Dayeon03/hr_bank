@@ -53,7 +53,7 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeDto update(Long id, EmployeeUpdateRequest request){
+    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile){
         Employee emp = getEmployeeOrThrow(id);
         if(employeeRepository.existsByEmailAndIdNot(request.email(), id)){
             throw new IllegalArgumentException("이미 존재하는 이메일입니다.");
@@ -62,6 +62,17 @@ public class EmployeeService {
         Department department = getDepartmentOrThrow(request.departmentId());
         //값 바꾸기
         emp.update(request.name(), request.email(),department, request.position(), request.hireDate(),request.status());
+
+        //새 사진이 왔을 때만 사진 교체
+        if(profile != null && !profile.isEmpty()){
+            Long beforeProfileImageId = emp.getProfileImageId();
+            FileMetadata newFile = fileService.save(profile);
+            emp.changeProfileImage(newFile.getId());
+
+            if(beforeProfileImageId != null){
+                fileService.delete(beforeProfileImageId);
+            }
+        }
 
         return EmployeeDto.from(emp);
     }

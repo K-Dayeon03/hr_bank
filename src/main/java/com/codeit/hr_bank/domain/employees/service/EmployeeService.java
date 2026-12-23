@@ -1,5 +1,6 @@
 package com.codeit.hr_bank.domain.employees.service;
 
+import com.codeit.hr_bank.domain.change_logs.service.ChangeLogService;
 import com.codeit.hr_bank.domain.departments.entity.Department;
 import com.codeit.hr_bank.domain.departments.repository.DepartmentRepository;
 import com.codeit.hr_bank.domain.employees.dto.request.EmployeeCreateRequest;
@@ -23,9 +24,10 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final FileService fileService;  // ← 파일 저장은 FileService에게 맡김 (디스크 + DB 둘 다)
+    private final ChangeLogService changeLogService;
 
     @Transactional
-    public EmployeeDto create(EmployeeCreateRequest request, MultipartFile profile) {
+    public EmployeeDto create(EmployeeCreateRequest request, MultipartFile profile, String ipAddress) {
         if (employeeRepository.existsByEmail(request.email())) {
             throw new IllegalArgumentException("이미 존재하는 이메일입니다.");
         }
@@ -47,8 +49,14 @@ public class EmployeeService {
         //저장
         Employee saved = employeeRepository.save(employee);
 
+        //응답 DTO 만들기
+        EmployeeDto result= EmployeeDto.from(saved);
+
+        //직원 추가 이력 남기기(메모는 요청에서, IP는 컨트롤러가 넘겨준 값)
+        changeLogService.recordCreate(result, request.memo(), ipAddress);
+
         //응답 DTO로 바꿔서 돌려주기
-        return EmployeeDto.from(saved);
+        return result;
 
     }
 

@@ -61,11 +61,14 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile){
+    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile, String ipAddress){
         Employee emp = getEmployeeOrThrow(id);
         if(employeeRepository.existsByEmailAndIdNot(request.email(), id)){
             throw new IllegalArgumentException("이미 존재하는 이메일입니다.");
         }
+
+        EmployeeDto before = EmployeeDto.from(emp); //바꾸기 전 찍어둠
+
         //2. 부서 아이디로 부서 객체 찾기 -> 없으면 예외
         Department department = getDepartmentOrThrow(request.departmentId());
         //값 바꾸기
@@ -81,8 +84,10 @@ public class EmployeeService {
                 fileService.delete(beforeProfileImageId);
             }
         }
+        EmployeeDto after = EmployeeDto.from(emp); //바꾼 후 모습
 
-        return EmployeeDto.from(emp);
+        changeLogService.recordUpdate(before, after, request.memo(), ipAddress);
+        return after;                                  // ← 응답으로도 재사용
     }
 
     /*

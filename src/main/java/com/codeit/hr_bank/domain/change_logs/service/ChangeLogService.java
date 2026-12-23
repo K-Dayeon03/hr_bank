@@ -11,6 +11,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 /**
  * EmployeeService가 등록, 수정, 삭제를 끝낸 뒤, ChangeLogService.recode를 부른다.
  */
@@ -58,6 +62,46 @@ public class ChangeLogService {
         saveDiff(changeLog, "입사일", employee.hireDate().toString(), null);
         saveDiff(changeLog, "상태", employee.status().getDescription(), null);
 
+    }
+
+    /**
+     * 정보 수정 이력 남기기
+     *  - 수정 전/후를 비교해서 "바뀐 항목만" 기록
+     *  - 바뀐 게 하나도 없으면 이력을 남기지 않음
+     */
+
+    @Transactional
+    public void recordUpdate(EmployeeDto before, EmployeeDto after, String memo, String ipAddress){
+        //1. 이력 객체를 "만들기만" 하고 아직 저장하지 않음
+        ChangeLog changeLog = new ChangeLog(ChangeLogType.UPDATED,
+                after.employeeNumber(), ipAddress, memo);
+        
+        //2. 바뀐 항목만 바구니(diffs)에 담기
+        List<ChangeLogDiff> diffs = new ArrayList<>();
+        addIfChanged(diffs, changeLog, "이름", before.name(), after.name());
+        addIfChanged(diffs, changeLog, "이메일", before.email(), after.email());
+        addIfChanged(diffs, changeLog, "부서", before.departmentName(), after.departmentName());
+        addIfChanged(diffs, changeLog, "직함", before.position(), after.position());
+        addIfChanged(diffs, changeLog, "입사일", before.hireDate().toString(), after.hireDate().toString());
+        addIfChanged(diffs, changeLog, "상태", before.status().getDescription(), after.status().getDescription());
+
+
+        //3. 바뀐 게 없으면 여기서 끝(빈 이력은 남기지 않는다.)
+        if (diffs.isEmpty()){
+            return ;
+        }
+        //4. 바뀐 게 있을 때만 이력 + 변경 줄 저장
+        changeLogRepository.save(changeLog);
+
+        changeLogDiffRepository.saveAll(diffs);
+    }
+
+    // 값이 다를 때만 바구니에 변경 줄을 담는 도우미
+    private void addIfChanged(List<ChangeLogDiff> diffs, ChangeLog changeLog,
+                              String propertyName, String before, String after) {
+        if (!Objects.equals(before, after)) {
+            diffs.add(new ChangeLogDiff(changeLog, propertyName, before, after));
+        }
     }
 
     private void saveDiff(ChangeLog changeLog, String propertyName, String before, String after) {

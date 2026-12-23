@@ -44,8 +44,9 @@ public class EmployeeController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id){
-        employeeService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, HttpServletRequest httpServletRequest) {
+        String ipAddress = httpServletRequest.getRemoteAddr();  // 꺼내서 담고
+        employeeService.delete(id, ipAddress);                  // 넘기기
         return ResponseEntity.noContent().build();
     }
 

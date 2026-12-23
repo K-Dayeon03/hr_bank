@@ -90,12 +90,13 @@ public class EmployeeService {
      * - 프로필 사진이 있으면 사진(디스크 파일 + 메타 정보)도 함께 삭제
      */
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, String ipAddress) {
         Employee emp = getEmployeeOrThrow(id);
 
         // 지우기 전에 사진 번호표를 먼저 챙겨둠 (직원을 지우면 못 꺼내니까)
         Long profileImageId = emp.getProfileImageId();
 
+        EmployeeDto deleted = EmployeeDto.from(emp);
         // 1. 직원 삭제 (사진을 가리키는 쪽부터 지운다)
         employeeRepository.delete(emp);
 
@@ -103,6 +104,14 @@ public class EmployeeService {
         if (profileImageId != null) {
             fileService.delete(profileImageId);
         }
+
+        //3. 직원 삭제 이력 남기기
+        /*
+        * 왜 지우기 전에 찍어둬요? delete 후에는 직원이 DB에서 사라져요. 그 뒤에 emp에서 이름을 꺼내려 하면 "이미 지워진 직원"이라 믿을 수 없어요.
+        * 그래서 사라지기 전 모습을 DTO(복사본)로 남겨두고 그걸로 이력을 써요.
+        * */
+
+        changeLogService.recordDelete(deleted, ipAddress);
     }
 
     //조회

@@ -15,25 +15,26 @@ public class ChangeLog extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String employeeNumber;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ChangeLogType type; //유형(직원 추가, 정보 수정, 직원 삭제)
 
-    @Column
-    private String memo;
+    @Column(nullable = false)
+    private String employeeNumber;
 
     @Column
     private String ipAddress; //ip주소
 
+    @Column
+    private String memo;
 
-    public ChangeLog(String employeeNumber, ChangeLogType type, String memo, String ipAddress) {
-        this.employeeNumber = employeeNumber;
+
+
+    public ChangeLog(ChangeLogType type, String employeeNumber, String ipAddress,String memo) {
         this.type = type;
-        this.memo = memo;
+        this.employeeNumber = employeeNumber;
         this.ipAddress = ipAddress;
+        this.memo = memo;
     }
 
 }

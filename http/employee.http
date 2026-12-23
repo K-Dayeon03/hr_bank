@@ -245,4 +245,7 @@ Content-Type: application/json
   "hireDate": "2025-01-02",
   "status": "WORKING"
 }
+
+### 이력 상세 조회 (1번 = 등록 이력, 2번 = 수정 이력)
+GET http://localhost:8080/api/change-logs/2
 --HrBankBoundary--

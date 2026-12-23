@@ -4,6 +4,7 @@ import com.codeit.hr_bank.domain.employees.dto.request.EmployeeCreateRequest;
 import com.codeit.hr_bank.domain.employees.dto.request.EmployeeUpdateRequest;
 import com.codeit.hr_bank.domain.employees.dto.response.EmployeeDto;
 import com.codeit.hr_bank.domain.employees.service.EmployeeService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,8 +22,14 @@ public class EmployeeController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<EmployeeDto> create(@Valid @RequestPart("employee") EmployeeCreateRequest request,
-                                              @RequestPart(value = "profile", required = false) MultipartFile profile){
-        EmployeeDto created = employeeService.create(request, profile);
+                                              @RequestPart(value = "profile", required = false) MultipartFile profile,
+                                              HttpServletRequest httpServletRequest){
+
+        //1. 요청 보낸 사람의 IP를 먼저 꺼내서 변수에 담기
+        String ipAddress= httpServletRequest.getRemoteAddr();
+
+        //2. 그 IP를 서비스에 넘기기
+        EmployeeDto created = employeeService.create(request, profile,ipAddress);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -30,15 +37,16 @@ public class EmployeeController {
     public ResponseEntity<EmployeeDto> update(
             @PathVariable Long id,
             @Valid @RequestPart("employee") EmployeeUpdateRequest request,           // JSON 칸
-            @RequestPart(value = "profile", required = false) MultipartFile profile  // 사진 칸 (선택)
+            @RequestPart(value = "profile", required = false) MultipartFile profile, String ipAddress  // 사진 칸 (선택)
     ) {
-        EmployeeDto updated = employeeService.update(id, request, profile);
+        EmployeeDto updated = employeeService.update(id, request, profile, ipAddress);
         return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id){
-        employeeService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, HttpServletRequest httpServletRequest) {
+        String ipAddress = httpServletRequest.getRemoteAddr();  // 꺼내서 담고
+        employeeService.delete(id, ipAddress);                  // 넘기기
         return ResponseEntity.noContent().build();
     }
 

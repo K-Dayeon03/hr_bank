@@ -1,5 +1,6 @@
 package com.codeit.hr_bank.domain.employees.service;
 
+import com.codeit.hr_bank.domain.change_logs.service.ChangeLogService;
 import com.codeit.hr_bank.domain.departments.entity.Department;
 import com.codeit.hr_bank.domain.departments.repository.DepartmentRepository;
 import com.codeit.hr_bank.domain.employees.dto.request.EmployeeCreateRequest;
@@ -23,9 +24,10 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final FileService fileService;  // ← 파일 저장은 FileService에게 맡김 (디스크 + DB 둘 다)
+    private final ChangeLogService changeLogService;
 
     @Transactional
-    public EmployeeDto create(EmployeeCreateRequest request, MultipartFile profile) {
+    public EmployeeDto create(EmployeeCreateRequest request, MultipartFile profile, String ipAddress) {
         if (employeeRepository.existsByEmail(request.email())) {
             throw new IllegalArgumentException("이미 존재하는 이메일입니다.");
         }
@@ -47,17 +49,26 @@ public class EmployeeService {
         //저장
         Employee saved = employeeRepository.save(employee);
 
+        //응답 DTO 만들기
+        EmployeeDto result= EmployeeDto.from(saved);
+
+        //직원 추가 이력 남기기(메모는 요청에서, IP는 컨트롤러가 넘겨준 값)
+        changeLogService.recordCreate(result, request.memo(), ipAddress);
+
         //응답 DTO로 바꿔서 돌려주기
-        return EmployeeDto.from(saved);
+        return result;
 
     }
 
     @Transactional
-    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile){
+    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile, String ipAddress){
         Employee emp = getEmployeeOrThrow(id);
         if(employeeRepository.existsByEmailAndIdNot(request.email(), id)){
             throw new IllegalArgumentException("이미 존재하는 이메일입니다.");
         }
+
+        EmployeeDto before = EmployeeDto.from(emp); //바꾸기 전 찍어둠
+
         //2. 부서 아이디로 부서 객체 찾기 -> 없으면 예외
         Department department = getDepartmentOrThrow(request.departmentId());
         //값 바꾸기
@@ -73,8 +84,10 @@ public class EmployeeService {
                 fileService.delete(beforeProfileImageId);
             }
         }
+        EmployeeDto after = EmployeeDto.from(emp); //바꾼 후 모습
 
-        return EmployeeDto.from(emp);
+        changeLogService.recordUpdate(before, after, request.memo(), ipAddress);
+        return after;                                  // ← 응답으로도 재사용
     }
 
     /*
@@ -82,12 +95,13 @@ public class EmployeeService {
      * - 프로필 사진이 있으면 사진(디스크 파일 + 메타 정보)도 함께 삭제
      */
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, String ipAddress) {
         Employee emp = getEmployeeOrThrow(id);
 
         // 지우기 전에 사진 번호표를 먼저 챙겨둠 (직원을 지우면 못 꺼내니까)
         Long profileImageId = emp.getProfileImageId();
 
+        EmployeeDto deleted = EmployeeDto.from(emp);
         // 1. 직원 삭제 (사진을 가리키는 쪽부터 지운다)
         employeeRepository.delete(emp);
 
@@ -95,6 +109,14 @@ public class EmployeeService {
         if (profileImageId != null) {
             fileService.delete(profileImageId);
         }
+
+        //3. 직원 삭제 이력 남기기
+        /*
+        * 왜 지우기 전에 찍어둬요? delete 후에는 직원이 DB에서 사라져요. 그 뒤에 emp에서 이름을 꺼내려 하면 "이미 지워진 직원"이라 믿을 수 없어요.
+        * 그래서 사라지기 전 모습을 DTO(복사본)로 남겨두고 그걸로 이력을 써요.
+        * */
+
+        changeLogService.recordDelete(deleted, ipAddress);
     }
 
     //조회

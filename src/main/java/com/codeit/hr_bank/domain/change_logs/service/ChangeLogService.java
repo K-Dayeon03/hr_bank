@@ -1,12 +1,16 @@
 package com.codeit.hr_bank.domain.change_logs.service;
 //이력 남기기
 
+import com.codeit.hr_bank.domain.change_logs.dto.response.ChangeLogDetailDto;
+import com.codeit.hr_bank.domain.change_logs.dto.response.DiffDto;
 import com.codeit.hr_bank.domain.change_logs.entity.ChangeLog;
 import com.codeit.hr_bank.domain.change_logs.entity.ChangeLogDiff;
 import com.codeit.hr_bank.domain.change_logs.entity.ChangeLogType;
 import com.codeit.hr_bank.domain.change_logs.repository.ChangeLogDiffRepository;
 import com.codeit.hr_bank.domain.change_logs.repository.ChangeLogRepository;
 import com.codeit.hr_bank.domain.employees.dto.response.EmployeeDto;
+import com.codeit.hr_bank.domain.employees.entity.Employee;
+import com.codeit.hr_bank.domain.employees.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * EmployeeService가 등록, 수정, 삭제를 끝낸 뒤, ChangeLogService.recode를 부른다.
@@ -24,7 +29,7 @@ import java.util.Objects;
 public class ChangeLogService {
     private final ChangeLogRepository changeLogRepository;
     private final ChangeLogDiffRepository changeLogDiffRepository;
-
+    private final EmployeeRepository employeeRepository; //직원 찾기 용
     /**
      * 직원 추가 이력 남기기
      * - 모든 항목을 "전 : 없음(null)-> 후 : 값"으로 기록
@@ -94,6 +99,31 @@ public class ChangeLogService {
         changeLogRepository.save(changeLog);
 
         changeLogDiffRepository.saveAll(diffs);
+    }
+
+    /*
+    * 이력 상세 조회
+    * - 이력 기본 정보 - 변경 상세 내용 + 직원 이름/사진
+    * */
+
+    @Transactional(readOnly = true)
+    public ChangeLogDetailDto findDetail(Long id){
+        //1. 이력 찾기(없으면 예외)
+        ChangeLog changeLog = changeLogRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이력입니다. ID ="+ id));
+
+        //2. 이 이력의 변경 줄들 -> diffDto로 변환
+        List<DiffDto> diffs = changeLogDiffRepository.findByChangeLog_Id(id).stream()
+                .map(DiffDto::from)
+                .toList();
+
+        //3. 사번으로 직원 찾기(삭제된 직원이면 비어 있음)
+        Optional<Employee> employee = employeeRepository.findByEmployeeNumber(changeLog.getEmployeeNumber());
+        String employeeName = employee.map(Employee::getName).orElse(null);
+        Long profileImageId = employee.map(Employee::getProfileImageId).orElse(null);
+
+        //4. 조립해서 돌려주기
+        return ChangeLogDetailDto.from(changeLog, employeeName, profileImageId, diffs);
     }
 
     // 값이 다를 때만 바구니에 변경 줄을 담는 도우미

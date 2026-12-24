@@ -1,9 +1,11 @@
 package com.codeit.hr_bank.domain.departments.controller;
 
 import com.codeit.hr_bank.domain.departments.dto.request.DepartmentCreateRequest;
+import com.codeit.hr_bank.domain.departments.dto.request.DepartmentSearchRequest;
 import com.codeit.hr_bank.domain.departments.dto.request.DepartmentUpdateRequest;
 import com.codeit.hr_bank.domain.departments.dto.response.DepartmentDto;
 import com.codeit.hr_bank.domain.departments.service.DepartmentService;
+import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -42,4 +44,10 @@ public class DepartmentController {
         return ResponseEntity.ok(dept);
     }
 
+    //목록 조회: ?뒤의 검색 조건을 받아서 커서 페이지로 돌려줌
+    @GetMapping
+    public ResponseEntity<CursorPageResponse<DepartmentDto>> findAll(@ModelAttribute DepartmentSearchRequest request) {
+        CursorPageResponse<DepartmentDto> result = departmentService.findAll(request);  // 요리 받기
+        return ResponseEntity.ok(result);
+    }
 }

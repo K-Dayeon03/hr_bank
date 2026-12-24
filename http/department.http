@@ -76,3 +76,19 @@ Content-Type: application/json
   "name": "기획팀",
   "description": "설립일 없음"
 }
+
+### 커서 목록 확인
+
+GET http://localhost:8080/api/departments
+
+### 목록 1페이지 (1개씩)
+GET http://localhost:8080/api/departments?size=1
+
+### 목록 2페이지 (1페이지 응답의 nextCursor, nextIdAfter를 넣기)
+GET http://localhost:8080/api/departments?size=1&cursor=2020-01-01&idAfter=1
+
+### 이름 내림차순 1페이지
+GET http://localhost:8080/api/departments?size=1&sortField=name&sortDirection=desc
+
+### 검색어 (이름 또는 설명에 "채용")
+GET http://localhost:8080/api/departments?nameOrDescription=채용

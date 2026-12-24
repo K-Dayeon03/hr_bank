@@ -1,19 +1,26 @@
 package com.codeit.hr_bank.domain.departments.service;
 
 import com.codeit.hr_bank.domain.departments.dto.request.DepartmentCreateRequest;
+import com.codeit.hr_bank.domain.departments.dto.request.DepartmentSearchRequest;
 import com.codeit.hr_bank.domain.departments.dto.request.DepartmentUpdateRequest;
 import com.codeit.hr_bank.domain.departments.dto.response.DepartmentDto;
 import com.codeit.hr_bank.domain.departments.entity.Department;
 import com.codeit.hr_bank.domain.departments.repository.DepartmentRepository;
+import com.codeit.hr_bank.domain.departments.repository.DepartmentSpecification;
 import com.codeit.hr_bank.domain.employees.repository.EmployeeRepository;
+import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class DepartmentService {
 
     private final DepartmentRepository departmentRepository;
@@ -67,6 +74,57 @@ public class DepartmentService {
     private Department getDepartmentOrThrow(Long id){
         return departmentRepository.findById(id).orElseThrow(()-> new IllegalArgumentException("존재하지 않는 부서입니다. ID ="+id));
 
+    }
+
+
+    //목록 조회(커서 페이지 네이션)
+    @Transactional(readOnly = true)
+    public CursorPageResponse<DepartmentDto> findAll(DepartmentSearchRequest request){
+        //1. 정렬 기준 정하기 : name이 아니면 전부 establishedDate로 (Specification과 똑같이 맞춘다.)
+        String sortField = "name".equals(request.sortField()) ? "name" : "establishedDate";
+        Sort.Direction direction = request.isAsc()?
+                Sort.Direction.ASC:
+                Sort.Direction.DESC;
+
+        //2. 정렬 : 정렬값이 같으면 id로 한 번 더 ( 커서 조건의 id 비교와 짝)
+        Sort sort = Sort.by(direction, sortField).and(Sort.by(direction, "id"));
+        //3. 조건 조립 : 검색 조건 + 커서 조건
+        Specification<Department> spec = DepartmentSpecification.nameOrDescriptionContains(
+                request.nameOrDescription())
+
+                .and(DepartmentSpecification.afterCursor(request));
+
+        //4. size보다 1개 더 가져오기 -> 남는 1개로 다음 페이지 여부 판단
+        int size = request.size();
+        List<Department> found = departmentRepository
+                .findAll(spec, PageRequest.of(0, size + 1, sort))
+                .getContent();
+
+        boolean hasNext = found.size() > size;
+        List<Department> pageItems = hasNext ? found.subList(0, size) : found;  // 보여줄 건 size개만
+
+        // 5) 엔티티 → DTO (부서마다 직원 수 세기)
+        //N+1 문제 나타남
+        List<DepartmentDto> content = pageItems.stream()
+                .map(d -> DepartmentDto.from(d, employeeRepository.countByDepartment_Id(d.getId())))
+                .toList();
+
+        // 6) 책갈피: 다음 페이지가 있을 때만 마지막 요소 기준으로
+        String nextCursor = null;
+        Long nextIdAfter = null;
+        if (hasNext) {
+            Department last = pageItems.get(pageItems.size() - 1);
+            nextIdAfter = last.getId();
+            nextCursor = "name".equals(sortField)
+                    ? last.getName()
+                    : last.getEstablishedDate().toString();  // "2020-01-01" 글자로
+        }
+
+        // 7) 전체 개수: 검색 조건만! (커서 조건은 빼야 페이지가 넘어가도 숫자가 안 변함)
+        long totalElements = departmentRepository.count(
+                DepartmentSpecification.nameOrDescriptionContains(request.nameOrDescription()));
+
+        return new CursorPageResponse<>(content, nextCursor, nextIdAfter, size, totalElements, hasNext);
     }
 
 }

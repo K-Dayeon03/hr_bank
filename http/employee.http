@@ -248,4 +248,23 @@ Content-Type: application/json
 
 ### 이력 상세 조회 (1번 = 등록 이력, 2번 = 수정 이력)
 GET http://localhost:8080/api/change-logs/2
+
+### 1. 기본 (이름 오름차순)
+GET http://localhost:8080/api/employees
+
+### 2. 1명씩 → 응답의 nextCursor, nextIdAfter 확인
+GET http://localhost:8080/api/employees?size=1
+
+### 3. 2페이지 (2번 응답 값을 넣기)
+GET http://localhost:8080/api/employees?size=1&cursor=김다연&idAfter=1
+
+### 4. 부서 이름 검색 (join)
+GET http://localhost:8080/api/employees?departmentName=플랫폼
+
+### 5. 입사일 범위 + 상태
+GET http://localhost:8080/api/employees?hireDateFrom=2020-01-01&hireDateTo=2025-12-31&status=ACTIVE
+
+### 6. 입사일 내림차순
+GET http://localhost:8080/api/employees?sortField=hireDate&sortDirection=desc
+
 --HrBankBoundary--

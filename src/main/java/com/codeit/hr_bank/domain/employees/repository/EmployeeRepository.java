@@ -2,10 +2,13 @@ package com.codeit.hr_bank.domain.employees.repository;
 
 import com.codeit.hr_bank.domain.employees.entity.Employee;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.Optional;
 
-public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+public interface EmployeeRepository extends JpaRepository<Employee, Long>,
+        JpaSpecificationExecutor<Employee>
+{
     //이메일은 다른 직원과 중복되면 안된다.
     //직원 등록할 때 쓰임
     boolean existsByEmail(String email);

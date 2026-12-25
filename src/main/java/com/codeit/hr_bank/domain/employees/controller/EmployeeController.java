@@ -1,9 +1,11 @@
 package com.codeit.hr_bank.domain.employees.controller;
 
 import com.codeit.hr_bank.domain.employees.dto.request.EmployeeCreateRequest;
+import com.codeit.hr_bank.domain.employees.dto.request.EmployeeSearchRequest;
 import com.codeit.hr_bank.domain.employees.dto.request.EmployeeUpdateRequest;
 import com.codeit.hr_bank.domain.employees.dto.response.EmployeeDto;
 import com.codeit.hr_bank.domain.employees.service.EmployeeService;
+import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -56,5 +58,12 @@ public class EmployeeController {
     public ResponseEntity<EmployeeDto> findById(@PathVariable Long id){
         EmployeeDto emp = employeeService.findById(id);
         return ResponseEntity.ok(emp);
+    }
+
+    //목록 조회: ?뒤의 검색 조건을 받아서 커서 페이지로 돌려줌
+    @GetMapping
+    public ResponseEntity<CursorPageResponse<EmployeeDto>> findAll(@ModelAttribute EmployeeSearchRequest request) {
+        CursorPageResponse<EmployeeDto> result = employeeService.findAll(request);
+        return ResponseEntity.ok(result);
     }
 }

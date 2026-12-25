@@ -1,17 +1,26 @@
 package com.codeit.hr_bank.domain.change_logs.service;
 //이력 남기기
 
+import com.codeit.hr_bank.domain.change_logs.dto.request.ChangeLogSearchRequest;
 import com.codeit.hr_bank.domain.change_logs.dto.response.ChangeLogDetailDto;
+import com.codeit.hr_bank.domain.change_logs.dto.response.ChangeLogDto;
 import com.codeit.hr_bank.domain.change_logs.dto.response.DiffDto;
 import com.codeit.hr_bank.domain.change_logs.entity.ChangeLog;
 import com.codeit.hr_bank.domain.change_logs.entity.ChangeLogDiff;
 import com.codeit.hr_bank.domain.change_logs.entity.ChangeLogType;
 import com.codeit.hr_bank.domain.change_logs.repository.ChangeLogDiffRepository;
 import com.codeit.hr_bank.domain.change_logs.repository.ChangeLogRepository;
+import com.codeit.hr_bank.domain.change_logs.repository.ChangeLogSpecification;
+import com.codeit.hr_bank.domain.employees.dto.request.EmployeeSearchRequest;
 import com.codeit.hr_bank.domain.employees.dto.response.EmployeeDto;
 import com.codeit.hr_bank.domain.employees.entity.Employee;
 import com.codeit.hr_bank.domain.employees.repository.EmployeeRepository;
+import com.codeit.hr_bank.domain.employees.repository.EmployeeSpecification;
+import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -137,5 +146,60 @@ public class ChangeLogService {
     private void saveDiff(ChangeLog changeLog, String propertyName, String before, String after) {
         changeLogDiffRepository.save(new ChangeLogDiff(changeLog, propertyName, before, after));
         
+    }
+
+    //이력 목록 조회(커서 페이지네이션) - diff는 상세에서만, 목록은 ChangeLogDto
+    @Transactional(readOnly = true)
+    public CursorPageResponse<ChangeLogDto> findAll(ChangeLogSearchRequest request) {
+        //1. 정렬 기준 ★ 요청의 "at"은 엔티티에서 "createdAt"
+        String sortField = "ipAddress".equals(request.sortField()) ? "ipAddress" : "createdAt";
+        Sort.Direction direction = request.isAsc() ? Sort.Direction.ASC : Sort.Direction.DESC;
+
+        //2. 정렬: 정렬값이 같으면 id로 한 번 더
+        Sort sort = Sort.by(direction, sortField).and(Sort.by(direction, "id"));
+
+        //3. 조건 조립: 검색 조건(count에도 사용) + 커서 조건
+        Specification<ChangeLog> search = searchCondition(request);
+        Specification<ChangeLog> spec = search.and(ChangeLogSpecification.afterCursor(request));
+
+        //4. size보다 1개 더 가져오기
+        int size = request.size();
+        List<ChangeLog> found = changeLogRepository
+                .findAll(spec, PageRequest.of(0, size + 1, sort))
+                .getContent();
+
+        boolean hasNext = found.size() > size;
+        List<ChangeLog> pageItems = hasNext ? found.subList(0, size) : found;
+
+        //5. 엔티티 → DTO ★ 목록용 DTO (diff 없음)
+        List<ChangeLogDto> content = pageItems.stream()
+                .map(ChangeLogDto::from)
+                .toList();
+
+        //6. 책갈피 ★ 정렬 기준 2개
+        String nextCursor = null;
+        Long nextIdAfter = null;
+        if (hasNext) {
+            ChangeLog last = pageItems.get(pageItems.size() - 1);
+            nextIdAfter = last.getId();
+            nextCursor = "ipAddress".equals(sortField)
+                    ? last.getIpAddress()
+                    : last.getCreatedAt().toString();  // "2026-12-25T23:15:07.123456" 글자로
+        }
+
+        //7. 전체 개수: 검색 조건만
+        long totalElements = changeLogRepository.count(search);
+
+        return new CursorPageResponse<>(content, nextCursor, nextIdAfter, size, totalElements, hasNext);
+    }
+
+    //검색 조건 6개를 한 번에 조립하는 도우미 (목록 조회와 count가 같이 씀)
+    private Specification<ChangeLog> searchCondition(ChangeLogSearchRequest request) {
+        return ChangeLogSpecification.employeeNumberContains(request.employeeNumber())
+                .and(ChangeLogSpecification.typeEquals(request.type()))
+                .and(ChangeLogSpecification.memoContains(request.memo()))
+                .and(ChangeLogSpecification.ipAddressContains(request.ipAddress()))
+                .and(ChangeLogSpecification.atFrom(request.atFrom()))
+                .and(ChangeLogSpecification.atTo(request.atTo()));
     }
 }

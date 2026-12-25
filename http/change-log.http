@@ -1,0 +1,35 @@
+# ============================================
+# 수정 이력(Change Log) API 테스트
+# - employee.http를 위에서부터 끝까지 돌린 "다음에" 실행하세요.
+#   이력은 직원 등록·수정·삭제를 할 때 자동으로 쌓여요.
+# - 사진만 바꾼 수정(employee.http 4-2)은 바뀐 칸이 없어서 이력이 안 남아요.
+#   그래서 순서대로 돌렸다면 이력은 이렇게 쌓여 있어요.
+#   1 등록(김다연) · 2 수정(김다연) · 3 삭제(김다연) · 4 등록(이코딩)
+#   5 등록(강백엔드) · 6 등록(한인사)
+# ============================================
+
+### C1. 이력 상세 조회 (2번 = 수정 이력) → diffs에 바뀐 칸만
+GET http://localhost:8080/api/change-logs/2
+
+### C2. 목록 기본 (최신순) → 6건, diffs는 없음
+# 확인할 것: 6 → 5 → 4 ... 순서, content 안에 diffs 칸이 없는지
+GET http://localhost:8080/api/change-logs
+
+### C3. 1건씩 → nextCursor가 "2026-12-25T23:20:11.123456" 같은 날짜+시간 모양인지 확인
+GET http://localhost:8080/api/change-logs?size=1
+
+### C4. 2페이지 (C3 응답의 nextCursor, nextIdAfter를 그대로 붙여 넣기)
+# 아래 cursor 값은 예시예요. 꼭 C3 응답 값으로 바꾸세요.
+GET http://localhost:8080/api/change-logs?size=1&cursor=2026-12-25T23:20:11.123456&idAfter=6
+
+### C5. 유형 검색 → 등록 이력만 (4건)
+GET http://localhost:8080/api/change-logs?type=CREATED
+
+### C6. 메모 검색 → 2번 수정 이력 ("부서 이동 및 휴직")
+GET http://localhost:8080/api/change-logs?memo=휴직
+
+### C7. 기간 검색 (날짜+시간 형식: yyyy-MM-ddTHH:mm:ss)
+GET http://localhost:8080/api/change-logs?atFrom=2026-12-01T00:00:00&atTo=2026-12-31T23:59:59
+
+### C8. 오래된 순 (오름차순)
+GET http://localhost:8080/api/change-logs?sortDirection=asc

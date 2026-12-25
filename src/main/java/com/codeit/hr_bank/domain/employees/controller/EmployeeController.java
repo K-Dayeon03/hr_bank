@@ -37,8 +37,10 @@ public class EmployeeController {
     public ResponseEntity<EmployeeDto> update(
             @PathVariable Long id,
             @Valid @RequestPart("employee") EmployeeUpdateRequest request,           // JSON 칸
-            @RequestPart(value = "profile", required = false) MultipartFile profile, String ipAddress  // 사진 칸 (선택)
-    ) {
+            @RequestPart(value = "profile", required = false) MultipartFile profile,
+            HttpServletRequest httpServletRequest) {
+
+        String ipAddress = httpServletRequest.getRemoteAddr();
         EmployeeDto updated = employeeService.update(id, request, profile, ipAddress);
         return ResponseEntity.ok(updated);
     }

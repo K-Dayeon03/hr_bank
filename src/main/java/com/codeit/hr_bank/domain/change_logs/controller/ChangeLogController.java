@@ -1,13 +1,16 @@
 package com.codeit.hr_bank.domain.change_logs.controller;
 
+import com.codeit.hr_bank.domain.change_logs.dto.request.ChangeLogSearchRequest;
 import com.codeit.hr_bank.domain.change_logs.dto.response.ChangeLogDetailDto;
+import com.codeit.hr_bank.domain.change_logs.dto.response.ChangeLogDto;
+import com.codeit.hr_bank.domain.change_logs.entity.ChangeLog;
 import com.codeit.hr_bank.domain.change_logs.service.ChangeLogService;
+import com.codeit.hr_bank.domain.departments.dto.request.DepartmentSearchRequest;
+import com.codeit.hr_bank.domain.departments.dto.response.DepartmentDto;
+import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -20,5 +23,11 @@ public class ChangeLogController {
     @GetMapping("/{id}")
     public ResponseEntity<ChangeLogDetailDto> findDetail(@PathVariable Long id){
         return ResponseEntity.ok(changeLogService.findDetail(id));
+    }
+    
+    //이력 목록 조회
+    @GetMapping
+    public ResponseEntity<CursorPageResponse<ChangeLogDto>> findAll(@ModelAttribute ChangeLogSearchRequest request) {
+        return ResponseEntity.ok(changeLogService.findAll(request));
     }
 }

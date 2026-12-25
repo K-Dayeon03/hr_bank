@@ -4,18 +4,25 @@ import com.codeit.hr_bank.domain.change_logs.service.ChangeLogService;
 import com.codeit.hr_bank.domain.departments.entity.Department;
 import com.codeit.hr_bank.domain.departments.repository.DepartmentRepository;
 import com.codeit.hr_bank.domain.employees.dto.request.EmployeeCreateRequest;
+import com.codeit.hr_bank.domain.employees.dto.request.EmployeeSearchRequest;
 import com.codeit.hr_bank.domain.employees.dto.request.EmployeeUpdateRequest;
 import com.codeit.hr_bank.domain.employees.dto.response.EmployeeDto;
 import com.codeit.hr_bank.domain.employees.entity.Employee;
 import com.codeit.hr_bank.domain.employees.repository.EmployeeRepository;
+import com.codeit.hr_bank.domain.employees.repository.EmployeeSpecification;
 import com.codeit.hr_bank.domain.files.entity.FileMetadata;
 import com.codeit.hr_bank.domain.files.service.FileService;
+import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -139,5 +146,68 @@ public class EmployeeService {
     private Department getDepartmentOrThrow(Long departmentId) {
         return departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 부서입니다. ID =" + departmentId));
+    }
+
+
+    //목록 조회(커서 페이지네이션)
+    @Transactional(readOnly = true)
+    public CursorPageResponse<EmployeeDto> findAll(EmployeeSearchRequest request) {
+        //1. 정렬 기준 정하기 ★ 3개 중 하나, 모르는 값이면 name (Specification과 똑같이 맞춘다)
+        String sortField = switch (request.sortField()) {
+            case "employeeNumber" -> "employeeNumber";
+            case "hireDate" -> "hireDate";
+            default -> "name";
+        };
+        Sort.Direction direction = request.isAsc() ? Sort.Direction.ASC : Sort.Direction.DESC;
+
+        //2. 정렬: 정렬값이 같으면 id로 한 번 더 (커서 조건의 id 비교와 짝)
+        Sort sort = Sort.by(direction, sortField).and(Sort.by(direction, "id"));
+
+        //3. 조건 조립 ★ 검색 조건은 count에도 다시 쓰니까 도우미 메서드로 뺌
+        Specification<Employee> search = searchCondition(request);
+        Specification<Employee> spec = search.and(EmployeeSpecification.afterCursor(request));
+
+        //4. size보다 1개 더 가져오기 → 남는 1개로 다음 페이지 여부 판단
+        int size = request.size();
+        List<Employee> found = employeeRepository
+                .findAll(spec, PageRequest.of(0, size + 1, sort))
+                .getContent();
+
+        boolean hasNext = found.size() > size;
+        List<Employee> pageItems = hasNext ? found.subList(0, size) : found;
+
+        //5. 엔티티 → DTO ★ 직원은 직원 수 세기가 없어서 메서드 참조로 짧게
+        List<EmployeeDto> content = pageItems.stream()
+                .map(EmployeeDto::from)
+                .toList();
+
+        //6. 책갈피: 다음 페이지가 있을 때만 마지막 요소 기준으로 ★ 정렬 기준 3개
+        String nextCursor = null;
+        Long nextIdAfter = null;
+        if (hasNext) {
+            Employee last = pageItems.get(pageItems.size() - 1);
+            nextIdAfter = last.getId();
+            nextCursor = switch (sortField) {
+                case "employeeNumber" -> last.getEmployeeNumber();
+                case "hireDate" -> last.getHireDate().toString();  // "2024-01-01" 글자로
+                default -> last.getName();
+            };
+        }
+
+        //7. 전체 개수: 검색 조건만! (커서 조건은 빼야 페이지가 넘어가도 숫자가 안 변함)
+        long totalElements = employeeRepository.count(search);
+
+        return new CursorPageResponse<>(content, nextCursor, nextIdAfter, size, totalElements, hasNext);
+    }
+
+    //조건을 한 번에 조립하는 도우미 (목록 조회와 count가 같이 씀)
+    private Specification<Employee> searchCondition(EmployeeSearchRequest request) {
+        return EmployeeSpecification.nameOrEmailContains(request.nameOrEmail())
+                .and(EmployeeSpecification.employeeNumberContains(request.employeeNumber()))
+                .and(EmployeeSpecification.departmentNameContains(request.departmentName()))
+                .and(EmployeeSpecification.positionContains(request.position()))
+                .and(EmployeeSpecification.hireDateFrom(request.hireDateFrom()))
+                .and(EmployeeSpecification.hireDateTo(request.hireDateTo()))
+                .and(EmployeeSpecification.statusEquals(request.status()));
     }
 }

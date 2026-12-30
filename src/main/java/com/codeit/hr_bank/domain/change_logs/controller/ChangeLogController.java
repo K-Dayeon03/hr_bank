@@ -8,6 +8,7 @@ import com.codeit.hr_bank.domain.change_logs.service.ChangeLogService;
 import com.codeit.hr_bank.domain.departments.dto.request.DepartmentSearchRequest;
 import com.codeit.hr_bank.domain.departments.dto.response.DepartmentDto;
 import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +28,7 @@ public class ChangeLogController {
     
     //이력 목록 조회
     @GetMapping
-    public ResponseEntity<CursorPageResponse<ChangeLogDto>> findAll(@ModelAttribute ChangeLogSearchRequest request) {
+    public ResponseEntity<CursorPageResponse<ChangeLogDto>> findAll(@Valid @ModelAttribute ChangeLogSearchRequest request) {
         return ResponseEntity.ok(changeLogService.findAll(request));
     }
 }

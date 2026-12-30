@@ -2,6 +2,8 @@ package com.codeit.hr_bank.domain.employees.dto.request;
 
 import com.codeit.hr_bank.domain.employees.entity.EmployeeStatus;
 import com.codeit.hr_bank.global.dto.request.CursorPageRequest;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
@@ -25,6 +27,7 @@ public record EmployeeSearchRequest (
 
         String cursor,
 
+        @Min(1) @Max(100)
         Integer size,
 
         String sortField,

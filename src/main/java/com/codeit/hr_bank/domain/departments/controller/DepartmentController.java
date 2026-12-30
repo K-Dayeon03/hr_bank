@@ -46,7 +46,7 @@ public class DepartmentController {
 
     //목록 조회: ?뒤의 검색 조건을 받아서 커서 페이지로 돌려줌
     @GetMapping
-    public ResponseEntity<CursorPageResponse<DepartmentDto>> findAll(@ModelAttribute DepartmentSearchRequest request) {
+    public ResponseEntity<CursorPageResponse<DepartmentDto>> findAll(@Valid @ModelAttribute DepartmentSearchRequest request) {
         CursorPageResponse<DepartmentDto> result = departmentService.findAll(request);  // 요리 받기
         return ResponseEntity.ok(result);
     }

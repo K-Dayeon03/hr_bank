@@ -9,6 +9,7 @@ import com.codeit.hr_bank.domain.departments.repository.DepartmentRepository;
 import com.codeit.hr_bank.domain.departments.repository.DepartmentSpecification;
 import com.codeit.hr_bank.domain.employees.repository.EmployeeRepository;
 import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
+import com.codeit.hr_bank.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -72,7 +73,7 @@ public class DepartmentService {
     }
     //id를 주면 부서를 찾아서 돌려주고, 없으면 예외를 던지는 도우미
     private Department getDepartmentOrThrow(Long id){
-        return departmentRepository.findById(id).orElseThrow(()-> new IllegalArgumentException("존재하지 않는 부서입니다. ID ="+id));
+        return departmentRepository.findById(id).orElseThrow(()-> new NotFoundException("존재하지 않는 부서입니다. ID ="+id));
 
     }
 

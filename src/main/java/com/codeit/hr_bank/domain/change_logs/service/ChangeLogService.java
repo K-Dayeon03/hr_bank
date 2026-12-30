@@ -17,6 +17,7 @@ import com.codeit.hr_bank.domain.employees.entity.Employee;
 import com.codeit.hr_bank.domain.employees.repository.EmployeeRepository;
 import com.codeit.hr_bank.domain.employees.repository.EmployeeSpecification;
 import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
+import com.codeit.hr_bank.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -128,7 +129,7 @@ public class ChangeLogService {
     public ChangeLogDetailDto findDetail(Long id){
         //1. 이력 찾기(없으면 예외)
         ChangeLog changeLog = changeLogRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이력입니다. ID ="+ id));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 이력입니다. ID ="+ id));
 
         //2. 이 이력의 변경 줄들 -> diffDto로 변환
         List<DiffDto> diffs = changeLogDiffRepository.findByChangeLog_Id(id).stream()

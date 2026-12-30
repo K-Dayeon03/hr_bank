@@ -13,6 +13,7 @@ import com.codeit.hr_bank.domain.employees.repository.EmployeeSpecification;
 import com.codeit.hr_bank.domain.files.entity.FileMetadata;
 import com.codeit.hr_bank.domain.files.service.FileService;
 import com.codeit.hr_bank.global.dto.response.CursorPageResponse;
+import com.codeit.hr_bank.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -134,7 +135,7 @@ public class EmployeeService {
     }
 
     private Employee getEmployeeOrThrow(Long id){
-        return employeeRepository.findById(id).orElseThrow(()-> new IllegalArgumentException("존재하지 않는 직원입니다. ID =" + id));
+        return employeeRepository.findById(id).orElseThrow(()-> new NotFoundException("존재하지 않는 직원입니다. ID =" + id));
     }
 
     //자동 부여 메서드
@@ -145,7 +146,7 @@ public class EmployeeService {
     // 부서 id로 부서를 찾아서 돌려주고, 없으면 예외
     private Department getDepartmentOrThrow(Long departmentId) {
         return departmentRepository.findById(departmentId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 부서입니다. ID =" + departmentId));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 부서입니다. ID =" + departmentId));
     }
 
 

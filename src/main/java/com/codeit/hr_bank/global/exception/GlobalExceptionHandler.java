@@ -18,14 +18,23 @@ public class GlobalExceptionHandler {
     private static final String BAD_REQUEST_MESSAGE = "잘못된 요청입니다.";
 
     // ① 서비스에서 던진 IllegalArgumentException → 400 Bad Request
-    //    details 예: "이미 존재하는 부서 이름입니다.", "존재하지 않는 부서입니다. ID =3"
+    //    details 예: "이미 존재하는 부서 이름입니다.", "이미 존재하는 이메일입니다." (중복, 잘못된 값)
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException e) {
         ErrorResponse body = ErrorResponse.of(400, BAD_REQUEST_MESSAGE, e.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
-    // ② @Valid 검사 실패(@NotBlank, @NotNull, @Email 위반) → 400 Bad Request
+    // ② 찾는 게 없을 때(NotFoundException) → 404 Not Found
+    //    details 예: "존재하지 않는 직원입니다. ID =1", "존재하지 않는 부서입니다. ID =999"
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException e) {
+        ErrorResponse body = ErrorResponse.of(404, "리소스를 찾을 수 없습니다.", e.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
+
+    // ③ @Valid 검사 실패(@NotBlank, @NotNull, @Email 위반) → 400 Bad Request
     //    details 예: "name: 공백일 수 없습니다" (틀린 칸 이름 + 이유, 첫 번째 오류만)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
@@ -36,7 +45,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
-    // ③ JSON을 읽다가 실패 (괄호가 깨졌거나, enum에 없는 값 "WORKING" 등) → 400 Bad Request
+    // ④ JSON을 읽다가 실패 (괄호가 깨졌거나, enum에 없는 값 "WORKING" 등) → 400 Bad Request
     //    이 핸들러가 없으면 Spring 기본 에러 모양으로 나가서 우리 ErrorResponse와 모양이 달라진다
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException e) {

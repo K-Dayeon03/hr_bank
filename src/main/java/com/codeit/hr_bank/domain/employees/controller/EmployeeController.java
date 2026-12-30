@@ -62,7 +62,7 @@ public class EmployeeController {
 
     //목록 조회: ?뒤의 검색 조건을 받아서 커서 페이지로 돌려줌
     @GetMapping
-    public ResponseEntity<CursorPageResponse<EmployeeDto>> findAll(@ModelAttribute EmployeeSearchRequest request) {
+    public ResponseEntity<CursorPageResponse<EmployeeDto>> findAll(@Valid @ModelAttribute EmployeeSearchRequest request) {
         CursorPageResponse<EmployeeDto> result = employeeService.findAll(request);
         return ResponseEntity.ok(result);
     }

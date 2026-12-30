@@ -103,23 +103,23 @@ Content-Type: image/png
 < ./sample-profile.png
 --HrBankBoundary--
 
-### 4-3. 옛날 사진(1번) 다운로드 → "존재하지 않는 파일입니다." 에러가 나야 정상
+### 4-3. 옛날 사진(1번) 다운로드 → 404 "존재하지 않는 파일입니다."
 GET http://localhost:8080/api/files/1/download
 
 ### 4-4. 새 사진(2번) 다운로드 → 200 OK
 GET http://localhost:8080/api/files/2/download
 
-### 5. 직원이 있는 부서 삭제 → 막혀야 정상
+### 5. 직원이 있는 부서 삭제 → 400 (막혀야 정상)
 DELETE http://localhost:8080/api/departments/2
 
 ### 6. 직원 삭제 → 204 No Content
 # 확인할 것: uploads/ 폴더에서 사진 파일도 같이 사라졌는지
 DELETE http://localhost:8080/api/employees/1
 
-### 7. 삭제된 직원 조회 → "존재하지 않는 직원입니다." 에러가 나야 정상
+### 7. 삭제된 직원 조회 → 404 "존재하지 않는 직원입니다."
 GET http://localhost:8080/api/employees/1
 
-### 8. 삭제된 직원의 사진(2번) 다운로드 → "존재하지 않는 파일입니다." 에러가 나야 정상
+### 8. 삭제된 직원의 사진(2번) 다운로드 → 404 "존재하지 않는 파일입니다."
 GET http://localhost:8080/api/files/2/download
 
 ### 9. 직원이 없어진 부서 삭제 → 이제는 204 No Content
@@ -147,7 +147,7 @@ Content-Type: application/json
 }
 --HrBankBoundary--
 
-### 10-2. 같은 이메일로 한 번 더 등록 → "이미 존재하는 이메일입니다." 에러가 나야 정상
+### 10-2. 같은 이메일로 한 번 더 등록 → 400 "이미 존재하는 이메일입니다." (중복은 404가 아니라 400)
 POST http://localhost:8080/api/employees
 Content-Type: multipart/form-data; boundary=HrBankBoundary
 
@@ -164,7 +164,7 @@ Content-Type: application/json
 }
 --HrBankBoundary--
 
-### 11. 없는 부서 id로 등록 → "존재하지 않는 부서입니다." 에러가 나야 정상
+### 11. 없는 부서 id로 등록 → 404 "존재하지 않는 부서입니다." (Swagger: 부서를 찾을 수 없음)
 POST http://localhost:8080/api/employees
 Content-Type: multipart/form-data; boundary=HrBankBoundary
 

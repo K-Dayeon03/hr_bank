@@ -2,6 +2,7 @@ package com.codeit.hr_bank.domain.files.service;
 
 import com.codeit.hr_bank.domain.files.entity.FileMetadata;
 import com.codeit.hr_bank.domain.files.repository.FileMetadataRepository;
+import com.codeit.hr_bank.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.beans.factory.annotation.Value;
@@ -73,7 +74,7 @@ public class FileService {
     @Transactional(readOnly = true)
     public FileMetadata getMetadata(Long id) {
         return fileMetadataRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 파일입니다. ID =" + id));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 파일입니다. ID =" + id));
 
     }
     /*
@@ -84,7 +85,7 @@ public class FileService {
         Path path = Paths.get(metadata.getPath());
         // 디스크에 파일이 실제로 없으면 예외 (DB엔 있는데 누가 폴더에서 지운 경우)
         if (!Files.exists(path)) {
-            throw new IllegalArgumentException("디스크에 파일이 존재하지 않습니다.");
+            throw new NotFoundException("디스크에 파일이 존재하지 않습니다.");
         }
         return new FileSystemResource(path);
     }

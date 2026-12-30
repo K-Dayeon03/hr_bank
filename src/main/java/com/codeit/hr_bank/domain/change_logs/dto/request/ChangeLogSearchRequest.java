@@ -2,6 +2,8 @@ package com.codeit.hr_bank.domain.change_logs.dto.request;
 
 import com.codeit.hr_bank.domain.change_logs.entity.ChangeLogType;
 import com.codeit.hr_bank.global.dto.request.CursorPageRequest;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
@@ -24,6 +26,7 @@ public record ChangeLogSearchRequest(
 
         String cursor, //커서(다음 페이지 시작점)
 
+        @Min(1) @Max(100)
         Integer size, //페이지 크기(기본값: 10)
 
         String sortField, //정렬 필드

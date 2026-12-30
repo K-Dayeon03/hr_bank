@@ -56,6 +56,9 @@ public class ChangeLogService {
         saveDiff(changeLog,"직함", null, employee.position());
         saveDiff(changeLog,"입사일", null, employee.hireDate().toString());
         saveDiff(changeLog, "상태", null, employee.status().getDescription());  // "재직중"
+        if (employee.profileImageId()!= null){
+            saveDiff(changeLog, "프로필 이미지", null,employee.profileImageId().toString());
+        }
     }
     /**
      * 직원 삭제 이력 남기기
@@ -75,7 +78,9 @@ public class ChangeLogService {
         saveDiff(changeLog, "직함", employee.position(), null);
         saveDiff(changeLog, "입사일", employee.hireDate().toString(), null);
         saveDiff(changeLog, "상태", employee.status().getDescription(), null);
-
+        if(employee.profileImageId() != null){
+            saveDiff(changeLog, "프로필 이미지",employee.profileImageId().toString(), null);
+        }
     }
 
     /**
@@ -98,7 +103,11 @@ public class ChangeLogService {
         addIfChanged(diffs, changeLog, "직함", before.position(), after.position());
         addIfChanged(diffs, changeLog, "입사일", before.hireDate().toString(), after.hireDate().toString());
         addIfChanged(diffs, changeLog, "상태", before.status().getDescription(), after.status().getDescription());
-
+        //addIfChanged는 String을 받는데 profileImageId는 Long이다. 그리고 사진이 없어서 null상태이면, null에 toString()을 부르면 에러가 난다.
+        //String.valueOf(...)도 null을 "null"글자로 바꿔버려서 안된다. null이면 null, 아니면 글자
+        addIfChanged(diffs, changeLog, "프로필 이미지",
+                before.profileImageId() == null ? null : before.profileImageId().toString(),
+                after.profileImageId() == null ? null : after.profileImageId().toString());
 
         //3. 바뀐 게 없으면 여기서 끝(빈 이력은 남기지 않는다.)
         if (diffs.isEmpty()){

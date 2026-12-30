@@ -9,6 +9,7 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 /**
  * 직원 검색 조건 블록 모음
@@ -86,7 +87,7 @@ public class EmployeeSpecification {
             }
             if ("hireDate".equals(request.sortField())) {
                 // 커서 글자 "2024-01-01"을 날짜로 바꿔서 비교
-                return cursorCondition(cb, root.get("hireDate"), LocalDate.parse(request.cursor()),
+                return cursorCondition(cb, root.get("hireDate"), parseDate(request.cursor()),
                         root.get("id"), request.idAfter(), request.isAsc());
             }
             // 기본: 이름
@@ -113,5 +114,13 @@ public class EmployeeSpecification {
     // 빈 값 검사 도우미 (null이거나 공백뿐이면 true)
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+    // 커서 글자를 날짜로 바꾸는 도우미 (형식이 틀리면 400이 되도록 바꿔 던짐)
+    private static LocalDate parseDate(String cursor) {
+        try {
+            return LocalDate.parse(cursor);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("cursor 형식이 올바르지 않습니다: " + cursor);
+        }
     }
 }

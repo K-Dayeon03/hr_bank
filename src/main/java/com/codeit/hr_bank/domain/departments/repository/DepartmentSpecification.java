@@ -8,6 +8,7 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 /**
  * specification 한 줄 이해하기
@@ -41,7 +42,7 @@ public class DepartmentSpecification {
                         root.get("id"), request.idAfter(), request.isAsc());
             }
             // 기본: 설립일 정렬 (커서 글자 "2020-01-01"을 날짜로 바꿔서 비교)
-            return cursorCondition(cb, root.get("establishedDate"), LocalDate.parse(request.cursor()),
+            return cursorCondition(cb, root.get("establishedDate"),parseDate(request.cursor()),
                     root.get("id"), request.idAfter(), request.isAsc());
         };
     }
@@ -59,6 +60,14 @@ public class DepartmentSpecification {
         return cb.or(
                 cb.lessThan(field, cursorValue),
                 cb.and(cb.equal(field, cursorValue), cb.lessThan(id, idAfter)));
+    }
+    // 커서 글자를 날짜로 바꾸는 도우미 (형식이 틀리면 400이 되도록 바꿔 던짐)
+    private static LocalDate parseDate(String cursor) {
+        try {
+            return LocalDate.parse(cursor);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("cursor 형식이 올바르지 않습니다: " + cursor);
+        }
     }
 }
 
